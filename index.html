@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Master - Guía de Estudio</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Styles -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-layout">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-database"></i>
+                </div>
+                <h1 class="brand-text">SQL<span>Master</span></h1>
+            </div>
+            
+            <nav class="nav-menu">
+                <div class="nav-section">Temario</div>
+                <a href="#intro" class="nav-link active">
+                    <i class="fa-solid fa-house"></i> Inicio
+                </a>
+                <a href="#subconsultas" class="nav-link">
+                    <i class="fa-solid fa-layer-group"></i> 1. Subconsultas
+                </a>
+                <a href="#agregacion" class="nav-link">
+                    <i class="fa-solid fa-calculator"></i> 2. Funciones Agregadas
+                </a>
+                <a href="#indices" class="nav-link">
+                    <i class="fa-solid fa-bolt"></i> 3. Índices
+                </a>
+                <a href="#funciones" class="nav-link">
+                    <i class="fa-solid fa-code"></i> 4. Funciones (UDF)
+                </a>
+                <a href="#procedimientos" class="nav-link">
+                    <i class="fa-solid fa-cogs"></i> 5. Procedimientos (SP)
+                </a>
+                <a href="#juego" class="nav-link special-nav">
+                    <i class="fa-solid fa-gamepad"></i> 6. Quiz Teórico
+                </a>
+                <a href="#simulador" class="nav-link special-nav">
+                    <i class="fa-solid fa-laptop-code"></i> 7. Simulador Consultas
+                </a>
+                <a href="#terminal" class="nav-link special-nav">
+                    <i class="fa-solid fa-terminal"></i> 8. Escribir Código
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="progress-container">
+                    <div class="progress-label">
+                        <span>Progreso de lectura</span>
+                        <span id="progress-text">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-nav">
+                <div class="mobile-menu-btn">
+                    <i class="fa-solid fa-bars"></i>
+                </div>
+                <div class="search-bar">
+                    <i class="fa-solid fa-search"></i>
+                    <input type="text" placeholder="Buscar concepto o comando (Ctrl+K)..." disabled title="Búsqueda rápida en desarrollo">
+                </div>
+                <button class="theme-toggle" id="theme-toggle" title="Cambiar tema">
+                    <i class="fa-solid fa-sun light-icon"></i>
+                    <i class="fa-solid fa-moon dark-icon"></i>
+                </button>
+            </header>
+
+            <div class="content-wrapper" id="scroll-container">
+                
+                <!-- Intro Section -->
+                <section id="intro" class="content-section">
+                    <div class="hero-card">
+                        <div class="hero-content">
+                            <span class="badge">Guía de Estudio Avanzada</span>
+                            <h2>Domina el Lenguaje SQL</h2>
+                            <p>En esta guía interactiva encontrarás todo lo necesario para dominar los conceptos clave de bases de datos relacionales solicitados: Subconsultas, Agrupación, Índices, Funciones y Procedimientos.</p>
+                            <a href="#subconsultas" class="btn-primary">Comenzar a aprender <i class="fa-solid fa-arrow-right"></i></a>
+                        </div>
+                        <div class="hero-illustration">
+                            <i class="fa-solid fa-server glass-icon"></i>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 1. Subconsultas -->
+                <section id="subconsultas" class="content-section">
+                    <div class="section-header">
+                        <div class="section-icon"><i class="fa-solid fa-layer-group"></i></div>
+                        <h2>1. Subconsultas</h2>
+                    </div>
+                    <p class="lead-text">Una subconsulta es una consulta SQL anidada dentro de otra consulta principal (SELECT, INSERT, UPDATE o DELETE). Se utilizan para retornar datos que serán usados como condición o valor en la consulta principal.</p>
+                    
+                    <div class="cards-grid">
+                        <div class="concept-card">
+                            <h3><i class="fa-solid fa-table-columns text-accent"></i> En la cláusula SELECT</h3>
+                            <p>Se evalúa una vez por cada fila de la consulta principal. Ideal para colocar columnas calculadas en línea.</p>
+                            <div class="code-window">
+                                <div class="code-header">
+                                    <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                                    <span class="filename">select_subquery.sql</span>
+                                </div>
+                                <pre><code class="language-sql"><span class="keyword">SELECT</span> Nombre, 
+       Salario,
+       (<span class="keyword">SELECT</span> <span class="function">AVG</span>(Salario) <span class="keyword">FROM</span> Empleados) <span class="keyword">AS</span> PromedioGlobal
+<span class="keyword">FROM</span> Empleados;</code></pre>
+                            </div>
+                        </div>
+
+                        <div class="concept-card">
+                            <h3><i class="fa-solid fa-table text-accent"></i> En la cláusula FROM</h3>
+                            <p>Convierte el resultado de una consulta en una "tabla derivada" o temporal que puede ser consultada por el query padre.</p>
+                            <div class="code-window">
+                                <div class="code-header">
+                                    <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                                    <span class="filename">from_subquery.sql</span>
+                                </div>
+                                <pre><code class="language-sql"><span class="keyword">SELECT</span> Depto, Promedio
+<span class="keyword">FROM</span> (
+    <span class="keyword">SELECT</span> Departamento <span class="keyword">AS</span> Depto, 
+           <span class="function">AVG</span>(Salario) <span class="keyword">AS</span> Promedio 
+    <span class="keyword">FROM</span> Empleados 
+    <span class="keyword">GROUP BY</span> Departamento
+) <span class="keyword">AS</span> SubTabla
+<span class="keyword">WHERE</span> Promedio > <span class="number">50000</span>;</code></pre>
+                            </div>
+                        </div>
+
+                        <div class="concept-card full-width">
+                            <h3><i class="fa-solid fa-filter text-accent"></i> En la cláusula WHERE</h3>
+                            <p>Sirve para filtrar usando un conjunto dinámico de valores (ej. usando <code>IN</code>, <code>EXISTS</code>, <code>=</code>).</p>
+                            <div class="code-window">
+                                <div class="code-header">
+                                    <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                                    <span class="filename">where_subquery.sql</span>
+                                </div>
+                                <pre><code class="language-sql"><span class="keyword">SELECT</span> Nombre, Cargo
+<span class="keyword">FROM</span> Empleados
+<span class="keyword">WHERE</span> Departamento_ID <span class="keyword">IN</span> (
+    <span class="keyword">SELECT</span> ID 
+    <span class="keyword">FROM</span> Departamentos 
+    <span class="keyword">WHERE</span> Ubicacion = <span class="string">'Monterrey'</span>
+);</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+
+                <!-- 2. Valores Calculados -->
+                <section id="agregacion" class="content-section">
+                    <div class="section-header">
+                        <div class="section-icon"><i class="fa-solid fa-calculator"></i></div>
+                        <h2>2. Valores Calculados (Agrupación)</h2>
+                    </div>
+                    <p class="lead-text">Las funciones de agregación realizan un cálculo sobre un conjunto de valores y devuelven un único valor. Son vitales para el análisis de datos y la generación de reportes.</p>
+
+                    <div class="features-list">
+                        <div class="feature-item">
+                            <i class="fa-solid fa-plus-minus text-purple"></i>
+                            <div class="feature-desc">
+                                <strong>Funciones Básicas:</strong> <code>COUNT()</code> cuenta filas, <code>SUM()</code> suma valores, <code>AVG()</code> saca el promedio, <code>MAX()</code> y <code>MIN()</code> obtienen los extremos.
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <i class="fa-solid fa-layer-group text-purple"></i>
+                            <div class="feature-desc">
+                                <strong>GROUP BY:</strong> Agrupa un conjunto de filas que tienen los mismos valores en filas de resumen.
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <i class="fa-solid fa-filter text-purple"></i>
+                            <div class="feature-desc">
+                                <strong>HAVING:</strong> Es el <code>WHERE</code> para los grupos. Filtra los resultados después de que se ha aplicado <code>GROUP BY</code>.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="concept-card full-width mt-2">
+                        <h3>Ejemplo Completo de Análisis</h3>
+                        <p>Obtener por cada departamento la cantidad de empleados, gasto total en nómina y promedio, excluyendo aquellos con promedios muy bajos y a los practicantes.</p>
+                        <div class="code-window large-code">
+                            <div class="code-header">
+                                <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                                <span class="filename">agregacion_avanzada.sql</span>
+                            </div>
+                            <pre><code class="language-sql"><span class="keyword">SELECT</span> 
+    Departamento,
+    <span class="function">COUNT</span>(*) <span class="keyword">AS</span> TotalEmpleados,
+    <span class="function">SUM</span>(Salario) <span class="keyword">AS</span> GastoNomina,
+    <span class="function">AVG</span>(Salario) <span class="keyword">AS</span> SalarioPromedio,
+    <span class="function">MAX</span>(Salario) <span class="keyword">AS</span> SalarioMaximo,
+    <span class="function">MIN</span>(Salario) <span class="keyword">AS</span> SalarioMinimo
+<span class="keyword">FROM</span> Empleados
+<span class="keyword">WHERE</span> Puesto != <span class="string">'Practicante'</span>      <span class="comment">-- Filtra ANTES de agrupar</span>
+<span class="keyword">GROUP BY</span> Departamento              <span class="comment">-- Agrupa los datos</span>
+<span class="keyword">HAVING</span> <span class="function">AVG</span>(Salario) > <span class="number">15000</span>        <span class="comment">-- Filtra DESPUÉS de agrupar</span>
+<span class="keyword">ORDER BY</span> GastoNomina <span class="keyword">DESC</span>;         <span class="comment">-- Ordena el resultado final</span></code></pre>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. Índices -->
+                <section id="indices" class="content-section">
+                    <div class="section-header">
+                        <div class="section-icon"><i class="fa-solid fa-bolt"></i></div>
+                        <h2>3. Índices</h2>
+                    </div>
+                    <p class="lead-text">Los índices son estructuras de datos (usualmente B-Trees) precompiladas que el motor de base de datos usa para acelerar enormemente la búsqueda de registros, similar al índice de un libro.</p>
+                    
+                    <div class="cards-grid dual-grid">
+                        <div class="concept-card highlight-border">
+                            <h3><i class="fa-solid fa-sitemap text-yellow"></i> Clustered Index (Agrupado)</h3>
+                            <p>Determina el <strong>orden físico</strong> de los datos en la tabla. Por esto, <strong>solo puede existir 1</strong> por tabla. Generalmente se crea automáticamente en la <code>PRIMARY KEY</code>.</p>
+                            <br>
+                            <p><small><i class="fa-solid fa-check-circle text-green"></i> Ideal para búsquedas por rangos (BETWEEN, > , <).</small></p>
+                        </div>
+
+                        <div class="concept-card highlight-border">
+                            <h3><i class="fa-solid fa-network-wired text-yellow"></i> Non-Clustered Index (No Agrupado)</h3>
+                            <p>Es una estructura externa a la tabla real. Contiene una copia de la columna ordenada y un apuntador (puntero) a la fila física en la tabla. Pueden existir <strong>múltiples</strong> por tabla.</p>
+                            <br>
+                            <p><small><i class="fa-solid fa-check-circle text-green"></i> Ideal para columnas muy usadas en el <code>WHERE</code>.</small></p>
+                        </div>
+                    </div>
+
+                    <div class="code-window mt-2">
+                        <div class="code-header">
+                            <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                            <span class="filename">crear_indices.sql</span>
+                        </div>
+                        <pre><code class="language-sql"><span class="comment">-- Crear un índice no agrupado para acelerar búsquedas por email</span>
+<span class="keyword">CREATE NONCLUSTERED INDEX</span> IDX_Usuarios_Email 
+<span class="keyword">ON</span> Usuarios (Email);
+
+<span class="comment">-- Crear un índice compuesto (múltiples columnas)</span>
+<span class="keyword">CREATE INDEX</span> IDX_Ventas_Fecha_Cliente 
+<span class="keyword">ON</span> Ventas (FechaVenta, ClienteID);</code></pre>
+                    </div>
+                    <div class="alert-box warning mt-2">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <div>
+                            <strong>Cuidado:</strong> Aunque los índices mejoran la velocidad del SELECT, <strong>ralentizan</strong> las operaciones UPDATE, INSERT y DELETE, ya que el motor debe actualizar también el índice.
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. UDF -->
+                <section id="funciones" class="content-section">
+                    <div class="section-header">
+                        <div class="section-icon"><i class="fa-solid fa-code"></i></div>
+                        <h2>4. Funciones Definidas por el Usuario (UDF)</h2>
+                    </div>
+                    <p class="lead-text">Las User-Defined Functions (UDF) son subrutinas desarrolladas por el usuario que encapsulan lógica de negocio. Tienen la regla de oro de que <strong>NO pueden modificar el estado de la base de datos</strong> (no INSERT, UPDATE, DELETE).</p>
+
+                    <div class="cards-grid">
+                        <div class="concept-card">
+                            <h3>Función Escalar</h3>
+                            <p>Devuelve un <strong>único valor</strong> (int, varchar, decimal, etc). Pueden usarse directamente en una cláusula <code>SELECT</code>.</p>
+                            <div class="code-window">
+                                <div class="code-header">
+                                    <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                                    <span class="filename">udf_escalar.sql</span>
+                                </div>
+                                <pre><code class="language-sql"><span class="keyword">CREATE FUNCTION</span> fn_CalcularImpuesto
+(
+    <span class="variable">@Monto</span> <span class="datatype">DECIMAL</span>(10,2)
+)
+<span class="keyword">RETURNS</span> <span class="datatype">DECIMAL</span>(10,2)
+<span class="keyword">AS</span>
+<span class="keyword">BEGIN</span>
+    <span class="keyword">RETURN</span> <span class="variable">@Monto</span> * <span class="number">0.16</span>; <span class="comment">-- 16% IVA</span>
+<span class="keyword">END</span>;
+
+<span class="comment">-- Uso en un SELECT normal:</span>
+<span class="keyword">SELECT</span> Producto, 
+       Precio, 
+       dbo.fn_CalcularImpuesto(Precio) <span class="keyword">AS</span> Impuesto
+<span class="keyword">FROM</span> Productos;</code></pre>
+                            </div>
+                        </div>
+
+                        <div class="concept-card">
+                            <h3>Función con Valor de Tabla (TVF)</h3>
+                            <p>Devuelven un <strong>conjunto de resultados (tabla)</strong>. Se usan en la cláusula <code>FROM</code> como si fueran una vista con parámetros.</p>
+                            <div class="code-window">
+                                <div class="code-header">
+                                    <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                                    <span class="filename">udf_tabla.sql</span>
+                                </div>
+                                <pre><code class="language-sql"><span class="keyword">CREATE FUNCTION</span> fn_VentasPorMes
+(
+    <span class="variable">@Mes</span> <span class="datatype">INT</span>,
+    <span class="variable">@Anio</span> <span class="datatype">INT</span>
+)
+<span class="keyword">RETURNS TABLE</span>
+<span class="keyword">AS</span>
+<span class="keyword">RETURN</span> (
+    <span class="keyword">SELECT</span> Cliente, Monto, Fecha
+    <span class="keyword">FROM</span> Ventas
+    <span class="keyword">WHERE</span> <span class="function">MONTH</span>(Fecha) = <span class="variable">@Mes</span> 
+      <span class="keyword">AND</span> <span class="function">YEAR</span>(Fecha) = <span class="variable">@Anio</span>
+);
+
+<span class="comment">-- Uso:</span>
+<span class="keyword">SELECT</span> * <span class="keyword">FROM</span> dbo.fn_VentasPorMes(5, 2023);</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. Procedimientos Almacenados -->
+                <section id="procedimientos" class="content-section">
+                    <div class="section-header">
+                        <div class="section-icon"><i class="fa-solid fa-cogs"></i></div>
+                        <h2>5. Procedimientos Almacenados (SP)</h2>
+                    </div>
+                    <p class="lead-text">Un Stored Procedure es un grupo de instrucciones SQL que ha sido compilado y guardado en la base de datos. Permiten ejecutar lógica compleja, controlar transacciones y, a diferencia de las UDF, <strong>Sí pueden mutar datos</strong>.</p>
+                    
+                    <div class="comparison-table mt-2">
+                        <div class="table-header">
+                            <div>Característica</div>
+                            <div>Funciones (UDF)</div>
+                            <div>Procedimientos (SP)</div>
+                        </div>
+                        <div class="table-row">
+                            <div><strong>Mutación de Datos</strong></div>
+                            <div><i class="fa-solid fa-xmark text-red"></i> Prohibido (Solo SELECT)</div>
+                            <div><i class="fa-solid fa-check text-green"></i> Permitido (CRUD completo)</div>
+                        </div>
+                        <div class="table-row">
+                            <div><strong>Dónde se llaman</strong></div>
+                            <div>En sentencias SELECT/WHERE/FROM</div>
+                            <div>De forma independiente con <code>EXEC</code> / <code>CALL</code></div>
+                        </div>
+                        <div class="table-row">
+                            <div><strong>Llamar SPs internamente</strong></div>
+                            <div><i class="fa-solid fa-xmark text-red"></i> No pueden llamar a un SP</div>
+                            <div><i class="fa-solid fa-check text-green"></i> Pueden llamar Funciones y otros SPs</div>
+                        </div>
+                        <div class="table-row">
+                            <div><strong>Transacciones (BEGIN TRAN)</strong></div>
+                            <div><i class="fa-solid fa-xmark text-red"></i> No soportado</div>
+                            <div><i class="fa-solid fa-check text-green"></i> Ampliamente usado para integridad</div>
+                        </div>
+                    </div>
+
+                    <div class="concept-card full-width mt-3">
+                        <h3>Implementando un Procedimiento Seguro</h3>
+                        <p>Ejemplo de un SP que transfiere fondos de una cuenta a otra usando parámetros de entrada y transacciones para asegurar ACID.</p>
+                        <div class="code-window large-code">
+                            <div class="code-header">
+                                <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                                <span class="filename">sp_transferencia.sql</span>
+                            </div>
+                            <pre><code class="language-sql"><span class="keyword">CREATE PROCEDURE</span> sp_TransferirFondos
+    <span class="variable">@CuentaOrigen</span> <span class="datatype">INT</span>,
+    <span class="variable">@CuentaDestino</span> <span class="datatype">INT</span>,
+    <span class="variable">@Monto</span> <span class="datatype">DECIMAL</span>(18,2)
+<span class="keyword">AS</span>
+<span class="keyword">BEGIN</span>
+    <span class="comment">-- Manejo de errores</span>
+    <span class="keyword">BEGIN TRY</span>
+        <span class="keyword">BEGIN TRANSACTION</span>;
+        
+        <span class="comment">-- Restar monto al origen</span>
+        <span class="keyword">UPDATE</span> Cuentas 
+        <span class="keyword">SET</span> Saldo = Saldo - <span class="variable">@Monto</span> 
+        <span class="keyword">WHERE</span> CuentaID = <span class="variable">@CuentaOrigen</span>;
+        
+        <span class="comment">-- Sumar monto al destino</span>
+        <span class="keyword">UPDATE</span> Cuentas 
+        <span class="keyword">SET</span> Saldo = Saldo + <span class="variable">@Monto</span> 
+        <span class="keyword">WHERE</span> CuentaID = <span class="variable">@CuentaDestino</span>;
+        
+        <span class="keyword">COMMIT TRANSACTION</span>; <span class="comment">-- Confirma cambios</span>
+        <span class="keyword">SELECT</span> <span class="string">'Transferencia exitosa'</span> <span class="keyword">AS</span> Resultado;
+        
+    <span class="keyword">END TRY</span>
+    <span class="keyword">BEGIN CATCH</span>
+        <span class="keyword">ROLLBACK TRANSACTION</span>; <span class="comment">-- Revierte si hubo error</span>
+        <span class="keyword">SELECT</span> <span class="function">ERROR_MESSAGE</span>() <span class="keyword">AS</span> DetalleError;
+    <span class="keyword">END CATCH</span>
+<span class="keyword">END</span>;
+
+<span class="comment">-- Ejecutando el procedimiento</span>
+<span class="keyword">EXEC</span> sp_TransferirFondos <span class="variable">@CuentaOrigen</span> = <span class="number">101</span>, <span class="variable">@CuentaDestino</span> = <span class="number">205</span>, <span class="variable">@Monto</span> = <span class="number">500.00</span>;</code></pre>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- 6. Juego / Quiz -->
+                <section id="juego" class="content-section">
+                    <div class="section-header">
+                        <div class="section-icon"><i class="fa-solid fa-gamepad"></i></div>
+                        <h2>6. SQL Master Challenge</h2>
+                    </div>
+                    <p class="lead-text">Pon a prueba tus conocimientos teóricos y analíticos con este reto interactivo de 25 preguntas diseñado para retar tu comprensión (Avanza para subir el ranking).</p>
+                    
+                    <div class="quiz-container" id="quiz-container">
+                        <!-- Start Screen -->
+                        <div id="quiz-start" class="quiz-screen active">
+                            <i class="fa-solid fa-trophy quiz-hero-icon text-yellow"></i>
+                            <h3>The Ultimate SQL Test</h3>
+                            <p>Demuestra que eres un Master de las bases de datos. 25 preguntas intensas.</p>
+                            <button id="start-btn" class="btn-primary" style="margin-top: 1.5rem;"><i class="fa-solid fa-play"></i> Iniciar Reto</button>
+                        </div>
+
+                        <!-- Question Screen -->
+                        <div id="quiz-play" class="quiz-screen">
+                            <div class="quiz-header">
+                                <div class="quiz-progress-text">Pregunta <span id="current-q">1</span> de <span id="total-q">25</span></div>
+                                <div class="quiz-score">Aciertos: <span id="score-val">0</span></div>
+                            </div>
+                            <div class="quiz-progress-bar">
+                                <div class="quiz-progress-fill" id="quiz-progress-fill"></div>
+                            </div>
+                            
+                            <h3 id="question-text" class="question-text">¿Pregunta?</h3>
+                            
+                            <!-- Opción para snippet de código si aplica -->
+                            <div id="code-snippet-container" class="code-window code-snippet-mt" style="display: none; margin-bottom: 2rem;">
+                                <div class="code-header">
+                                    <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                                    <span class="filename" id="snippet-filename">consulta.sql</span>
+                                </div>
+                                <pre><code id="question-code" class="language-sql"></code></pre>
+                            </div>
+                            
+                            <div id="options-grid" class="options-grid">
+                                <!-- Botones inyectados por JS -->
+                            </div>
+                        </div>
+
+                        <!-- Result Screen -->
+                        <div id="quiz-result" class="quiz-screen">
+                            <i id="result-icon" class="fa-solid fa-medal quiz-hero-icon"></i>
+                            <h3 id="result-title">¡Reto Completado!</h3>
+                            <p id="result-desc" style="margin-bottom: 1rem; color: var(--text-secondary);">Descubre tu rango SQL en base a tus resultados:</p>
+                            <div class="final-score"><span id="final-score-val" class="text-accent">0</span> / <span id="final-total">25</span></div>
+                            <p id="rank-text" class="rank-badge">-</p>
+                            <button id="restart-btn" class="btn-primary" style="margin-top: 2rem;"><i class="fa-solid fa-rotate-right"></i> Jugar de nuevo</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. Simulador Práctico -->
+                <section id="simulador" class="content-section">
+                    <div class="section-header">
+                        <div class="section-icon"><i class="fa-solid fa-laptop-code"></i></div>
+                        <h2>7. SQL Query Simulator</h2>
+                    </div>
+                    <p class="lead-text">Pon a prueba tu lógica construyendo consultas SQL. Analiza el esquema de tablas y selecciona el código SQL que resuelve exactamente el escenario planteado.</p>
+                    
+                    <div class="quiz-container" id="sim-container">
+                        <!-- Start Screen -->
+                        <div id="sim-start" class="quiz-screen active">
+                            <i class="fa-solid fa-code quiz-hero-icon text-accent"></i>
+                            <h3>Simulador SQL Práctico</h3>
+                            <p>15 Retos de consultas reales y optimización en escenarios empresariales.</p>
+                            <button id="sim-start-btn" class="btn-primary" style="margin-top: 1.5rem;"><i class="fa-solid fa-play"></i> Iniciar Simulador</button>
+                        </div>
+
+                        <!-- Question Screen -->
+                        <div id="sim-play" class="quiz-screen" style="align-items: flex-start;">
+                            <div class="quiz-header">
+                                <div class="quiz-progress-text">Reto <span id="sim-current-q">1</span> de <span id="sim-total-q">15</span></div>
+                                <div class="quiz-score">Aciertos: <span id="sim-score-val">0</span></div>
+                            </div>
+                            <div class="quiz-progress-bar">
+                                <div class="quiz-progress-fill" id="sim-progress-fill"></div>
+                            </div>
+                            
+                            <div class="schema-box" id="sim-schema-container">
+                                <i class="fa-solid fa-database text-accent"></i> <span id="sim-schema">Tablas...</span>
+                            </div>
+
+                            <h3 id="sim-escenario" class="question-text" style="font-size: 1.2rem;">¿Escenario?</h3>
+                            
+                            <div id="sim-options-grid" class="sim-options-grid">
+                                <!-- Botones inyectados por JS -->
+                            </div>
+                        </div>
+
+                        <!-- Result Screen -->
+                        <div id="sim-result" class="quiz-screen">
+                            <i class="fa-solid fa-flag-checkered quiz-hero-icon text-green"></i>
+                            <h3 id="sim-result-title">¡Simulación Completada!</h3>
+                            <p id="sim-result-desc" style="margin-bottom: 1rem; color: var(--text-secondary);">Score final de asertividad SQL:</p>
+                            <div class="final-score"><span id="sim-final-score-val" class="text-accent">0</span> / <span id="sim-final-total">15</span></div>
+                            <button id="sim-restart-btn" class="btn-primary" style="margin-top: 2rem;"><i class="fa-solid fa-rotate-right"></i> Repetir Simulación</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 8. Escribir Consultas (Terminal) -->
+                <section id="terminal" class="content-section">
+                    <div class="section-header">
+                        <div class="section-icon"><i class="fa-solid fa-terminal"></i></div>
+                        <h2>8. Terminal SQL Libre</h2>
+                    </div>
+                    <p class="lead-text">Es momento de ensuciarte las manos. En esta terminal interactiva se te pedirán escenarios; tú deberás ESCRIBIR el código SQL completo y válido usando las palabras clave correctas.</p>
+                    
+                    <div class="terminal-container">
+                        <div class="terminal-header">
+                            <div class="term-dots">
+                                <span></span><span></span><span></span>
+                            </div>
+                            <div class="term-title">sql-interactive-shell</div>
+                            <div class="quiz-progress-text">Desafío <span id="term-current-q">1</span> de <span id="term-total-q">35</span></div>
+                        </div>
+                        
+                        <div class="terminal-body">
+                            <!-- Instruction Area -->
+                            <div class="term-instruction">
+                                <div class="schema-box">
+                                    <i class="fa-solid fa-database text-accent"></i> <span id="term-schema">Esquema...</span>
+                                </div>
+                                <h3 id="term-escenario" style="margin-bottom: 1rem;">Misión SQL...</h3>
+                            </div>
+                            
+                            <!-- Editor Area -->
+                            <div class="editor-wrapper">
+                                <div class="sql-line-numbers">1<br>2<br>3<br>4<br>5</div>
+                                <textarea id="sql-editor" class="sql-editor" placeholder="-- Escribe tu consulta SQL aquí...&#10;SELECT * FROM ..."></textarea>
+                            </div>
+                            
+                            <!-- Actions -->
+                            <div class="term-actions">
+                                <button id="btn-run-sql" class="btn-primary btn-sm"><i class="fa-solid fa-play"></i> Ejecutar</button>
+                                <button id="btn-hint-sql" class="btn-outline btn-sm"><i class="fa-solid fa-lightbulb"></i> Ver Pista</button>
+                                <button id="btn-next-sql" class="btn-success btn-sm" style="display:none; margin-left: auto;">Siguiente <i class="fa-solid fa-arrow-right"></i></button>
+                            </div>
+                            
+                            <!-- Console Output -->
+                            <div class="term-console-wrapper">
+                                <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 0.5rem;">C:\Users\Torres\BD> Output.log</div>
+                                <div id="term-console" class="term-console">
+                                    <span class="log-text">Esperando ejecución...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <footer class="site-footer">
+                    <p>Hecho con <i class="fa-solid fa-heart text-red" style="font-size: 0.8rem;"></i> en fa papi.</p>
+                </footer>
+
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+    <script src="quiz.js"></script>
+    <script src="simulador.js"></script>
+    <script src="practica_libre.js"></script>
+</body>
+</html>
