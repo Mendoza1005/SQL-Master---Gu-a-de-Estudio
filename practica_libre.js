@@ -1,230 +1,114 @@
 // practica_libre.js
 
-const retosTerminal = [
-    // --- BASIC ---
-    {
-        escenario: "1. Escribe una consulta básica que cuente cuántos clientes hay almacenados en la tabla.",
-        schema: "Tabla: Clientes (ID, Nombre, Empresa, Pais)",
-        requiredKeys: ["SELECT", "COUNT(", "FROM", "CLIENTES"],
-        hint: "Usa COUNT(*) sobre la tabla Clientes."
-    },
-    {
-        escenario: "2. Escribe una consulta para obtener el 'Nombre' del cliente y la suma total (SUM) de 'Monto' de compras.\nAgrupa los resultados por el nombre del cliente.",
-        schema: "Tablas: Clientes (ID, Nombre) | Ventas(Monto, ClienteID)",
-        requiredKeys: ["SELECT", "NOMBRE", "SUM(", "MONTO", "FROM", "GROUP", "BY", "NOMBRE"],
-        hint: "Necesitas SELECT Nombre, SUM(Monto) FROM ... JOIN ... GROUP BY Nombre"
-    },
-    {
-        escenario: "3. Crea un índice (INDEX) no agrupado llamado 'idx_paises' en la columna 'Pais' de la tabla 'Clientes'.",
-        schema: "Sintaxis DDL",
-        requiredKeys: ["CREATE", "INDEX", "IDX_PAISES", "ON", "CLIENTES", "(PAIS)"],
-        hint: "La sintaxis es: CREATE INDEX index_name ON table_name (column_name);"
-    },
-    {
-        escenario: "4. Usa HAVING para mostrar solo los Departamentos cuyo promedio (AVG) de 'Salario' sea mayor a 3000.",
-        schema: "Tabla: Empleados(Departamento, Salario)",
-        requiredKeys: ["SELECT", "DEPARTAMENTO", "AVG(", "SALARIO", "FROM", "EMPLEADOS", "GROUP", "BY", "HAVING", ">", "3000"],
-        hint: "Estructura: SELECT Depto, AVG(Salario) FROM Empleados GROUP BY Depto HAVING AVG(Salario) > 3000;"
-    },
-    {
-        escenario: "5. Ejecuta un Procedimiento Almacenado llamado 'sp_EliminarInactivos' pasándole el parámetro '@Dias = 90'.",
-        schema: "SP: sp_EliminarInactivos",
-        requiredKeys: ["EXEC", "SP_ELIMINARINACTIVOS", "@DIAS", "=", "90"],
-        hint: "Usa el comando EXEC seguido del nombre del procedimiento y sus parámetros."
-    },
+const modulos = {
+    // ---------------------------------------------
+    // 15 RETOS: SUBCONSULTAS
+    // ---------------------------------------------
+    subconsultas: [
+        { escenario: "Subconsulta en WHERE con IN: Busca 'Nombre' de 'Empleados' cuyo 'DeptoID' exista en 'Departamentos' localizados en 'Mexico'.", schema: "Empleados(Nombre, DeptoID) | Departamentos(ID, Pais)", requiredKeys: ["SELECT", "NOMBRE", "FROM", "EMPLEADOS", "WHERE", "IN", "(SELECT", "ID", "DEPARTAMENTOS"], hint: "WHERE DeptoID IN (SELECT ID FROM Departamentos WHERE Pais='Mexico')" },
+        { escenario: "Subconsulta de Existencia: Selecciona 'Nombre' de 'Clientes' que tengan registros (EXISTS) en 'Ventas'.", schema: "Clientes(ID, Nombre) | Ventas(ClienteID)", requiredKeys: ["SELECT", "NOMBRE", "FROM", "CLIENTES", "WHERE", "EXISTS", "(SELECT"], hint: "WHERE EXISTS (SELECT 1 FROM Ventas v WHERE v.ClienteID = c.ID)" },
+        { escenario: "Subconsulta en SELECT (Campo Calculado): Retorna 'Nombre' y el 'Salario' más alto MAX() subconsultado como una columna extra.", schema: "Empleados(Nombre, Salario)", requiredKeys: ["SELECT", "NOMBRE", ",(SELECT", "MAX(", "SALARIO", "FROM", "EMPLEADOS"], hint: "SELECT Nombre, (SELECT MAX(Salario) FROM Empleados) FROM Empleados" },
+        { escenario: "Subconsulta en FROM (Tabla Derivada): Extrae el 'Promedio' de una subconsulta que calcula AVG(Ventas) en la tabla 'Tiendas'. Filtra a > 10.", schema: "Tiendas(Ventas)", requiredKeys: ["SELECT", "PROMEDIO", "FROM", "(SELECT", "AVG(", "Ventas", "WHERE", ">", "10"], hint: "SELECT Promedio FROM (SELECT AVG(Ventas) as Promedio FROM Tiendas) as T WHERE Promedio > 10" },
+        { escenario: "Subconsulta con NOT IN: Muestra 'Nombre' de 'Productos' cuyo 'CategoriaID' no exista en la tabla 'Categorias'.", schema: "Productos(Nombre, CategoriaID) | Categorias(ID)", requiredKeys: ["SELECT", "NOMBRE", "FROM", "PRODUCTOS", "WHERE", "NOT", "IN", "(SELECT", "ID", "CATEGORIAS"], hint: "WHERE CategoriaID NOT IN (SELECT ID FROM Categorias)" },
+        { escenario: "Subconsulta Escalar en WHERE (=): Filtra a los 'Empleados' cuyo 'Salario' es exactamente igual al salario máximo (MAX) de todos.", schema: "Empleados(Nombre, Salario)", requiredKeys: ["WHERE", "SALARIO", "=", "(SELECT", "MAX(", "SALARIO", "FROM", "EMPLEADOS"], hint: "WHERE Salario = (SELECT MAX(Salario) FROM Empleados)" },
+        { escenario: "Subconsulta Escalar en WHERE (>): Busca 'Nombre' de 'Empleados' con 'Salario' mayor al promedio (AVG) de su compañía.", schema: "Empleados(Nombre, Salario)", requiredKeys: ["WHERE", "SALARIO", ">", "(SELECT", "AVG(", "SALARIO", "FROM", "EMPLEADOS"], hint: "WHERE Salario > (SELECT AVG(Salario) FROM Empleados)" },
+        { escenario: "Subconsulta Escalar (<): Busca Empleados con Salario menor al MIN() Salario del Depto 'IT'.", schema: "Empleados(Nombre, Salario, Depto)", requiredKeys: ["WHERE", "SALARIO", "<", "(SELECT", "MIN(", "SALARIO", "FROM", "EMPLEADOS", "WHERE", "IT"], hint: "WHERE Salario < (SELECT MIN(Salario) FROM Empleados WHERE Depto='IT')" },
+        { escenario: "Subconsulta con operador ANY: Obtén el 'Nombre' de 'Productos' donde el 'Precio' > ANY precio en la categoría 'B'.", schema: "Productos(Nombre, Precio, Categoria)", requiredKeys: ["WHERE", "PRECIO", ">", "ANY", "(SELECT", "PRECIO", "FROM", "PRODUCTOS", "WHERE"], hint: "WHERE Precio > ANY (SELECT Precio FROM Productos WHERE Categoria='B')" },
+        { escenario: "Subconsulta con operador ALL: Idem anterior, pero 'Precio' > ALL de los precios en categoría 'B'.", schema: "Productos(Nombre, Precio, Categoria)", requiredKeys: ["WHERE", "PRECIO", ">", "ALL", "(SELECT", "PRECIO", "FROM", "PRODUCTOS", "WHERE"], hint: "WHERE Precio > ALL (SELECT Precio FROM Productos WHERE Categoria='B')" },
+        { escenario: "Subconsulta Correlacionada Compleja: Mostrar 'Nombre' en 'Clientes' c donde la suma SUM de sus ventas en 'Ventas' v > 500.", schema: "Clientes(ID, Nombre) | Ventas(ClienteID, Monto)", requiredKeys: ["SELECT", "NOMBRE", "FROM", "CLIENTES", "C", "WHERE", "(SELECT", "SUM(", "MONTO", "FROM", "VENTAS", "V", "C.ID", ">", "500"], hint: "SELECT c.Nombre FROM Clientes c WHERE (SELECT SUM(Monto) FROM Ventas v WHERE v.ClienteID = c.ID) > 500;" },
+        { escenario: "Subconsulta NOT EXISTS: Muestra 'Clientes' con 'Nombre' sin registros en 'Deudas'.", schema: "Clientes(ID, Nombre) | Deudas(ClienteID)", requiredKeys: ["SELECT", "NOMBRE", "FROM", "CLIENTES", "WHERE", "NOT", "EXISTS", "(SELECT"], hint: "WHERE NOT EXISTS (SELECT 1 FROM Deudas d WHERE d.ClienteID = C.ID)" },
+        { escenario: "Borrado Mutante: Borra (DELETE) Empleados cuyo 'DeptoID' pertenezca (IN) al Depto con 'Estado'='Cerrado'.", schema: "Empleados(DeptoID) | Departamentos(ID, Estado)", requiredKeys: ["DELETE", "FROM", "EMPLEADOS", "WHERE", "DEPTOID", "IN", "(SELECT", "ID", "DEPARTAMENTOS"], hint: "DELETE FROM Empleados WHERE DeptoID IN (SELECT ID FROM Departamentos WHERE Estado='Cerrado')" },
+        { escenario: "Actualización Mutante: Sube el 'Bono' a 100 mediante un UPDATE para Empleados cuyo 'DeptoID' esté en 'Pais'='US'.", schema: "Empleados(DeptoID, Bono) | Deptos(ID, Pais)", requiredKeys: ["UPDATE", "EMPLEADOS", "SET", "BONO", "=", "100", "WHERE", "IN", "(SELECT"], hint: "UPDATE Empleados SET Bono = 100 WHERE DeptoID IN (SELECT ID FROM Deptos WHERE Pais='US')" },
+        { escenario: "Inserción Masiva (Nested Select): Transfiere todos los 'ID' de la tabla 'Viejos' insertándolos a la tabla 'Archivo'.", schema: "Archivo(ID) | Viejos(ID)", requiredKeys: ["INSERT", "INTO", "ARCHIVO", "(ID)", "SELECT", "ID", "FROM", "VIEJOS"], hint: "INSERT INTO Archivo (ID) SELECT ID FROM Viejos" }
+    ],
 
-    // --- SUBQUERIES ---
-    {
-        escenario: "6. Usa una SUBCONSULTA en el WHERE con 'IN' para buscar los 'Nombre' empleados cuyo 'DeptoID' esté en la tabla Departamentos donde 'Pais' sea 'Mexico'.",
-        schema: "Empleados(Nombre, DeptoID) | Departamentos(ID, Pais)",
-        requiredKeys: ["SELECT", "NOMBRE", "FROM", "EMPLEADOS", "WHERE", "DEPTOID", "IN", "(SELECT", "ID", "DEPARTAMENTOS", "PAIS", "MEXICO"],
-        hint: "SELECT Nombre FROM Empleados WHERE DeptoID IN (SELECT ID FROM Departamentos WHERE Pais='Mexico')"
-    },
-    {
-        escenario: "7. Usa la cláusula 'EXISTS' en el WHERE para retornar 'Nombre' de 'Clientes' que tengan al menos un registro en 'Ventas'.",
-        schema: "Clientes(ID, Nombre) | Ventas(ClienteID)",
-        requiredKeys: ["SELECT", "NOMBRE", "FROM", "CLIENTES", "WHERE", "EXISTS", "(SELECT", "FROM", "VENTAS"],
-        hint: "SELECT Nombre FROM Clientes c WHERE EXISTS (SELECT 1 FROM Ventas v WHERE v.ClienteID = c.ID)"
-    },
-    {
-        escenario: "8. Añade una subconsulta en la cláusula SELECT para calcular el salario máximo global 'MaxSalario' junto al 'Nombre' del empleado.",
-        schema: "Empleados(Nombre, Salario)",
-        requiredKeys: ["SELECT", "NOMBRE", ",(SELECT", "MAX(", "SALARIO", "FROM", "EMPLEADOS"],
-        hint: "SELECT Nombre, (SELECT MAX(Salario) FROM Empleados) AS MaxSalario FROM Empleados"
-    },
-    {
-        escenario: "9. Usa una subconsulta en la cláusula FROM (Tabla Derivada) para calcular el Promedio, y luego filtra donde 'Promedio' > 10.",
-        schema: "Tiendas(VentasDiarias)",
-        requiredKeys: ["SELECT", "PROMEDIO", "FROM", "(SELECT", "AVG(", "TIENDAS", "WHERE", "PROMEDIO", ">", "10"],
-        hint: "SELECT Promedio FROM (SELECT AVG(VentasDiarias) as Promedio FROM Tiendas) AS T WHERE Promedio > 10"
-    },
-    {
-        escenario: "10. Usa 'NOT IN' para obtener los 'Nombre' de la tabla 'Productos' cuyo 'CategoriaID' no exista en la tabla 'Categorias'.",
-        schema: "Productos(Nombre, CategoriaID) | Categorias(ID)",
-        requiredKeys: ["SELECT", "NOMBRE", "FROM", "PRODUCTOS", "WHERE", "CATEGORIAID", "NOT", "IN", "(SELECT", "ID", "CATEGORIAS"],
-        hint: "SELECT Nombre FROM Productos WHERE CategoriaID NOT IN (SELECT ID FROM Categorias)"
-    },
-    {
-        escenario: "11. Emplea una subconsulta escalar en el WHERE para buscar empleados cuyo 'Salario' sea mayor estrictamente al promedio de 'Salario' total.",
-        schema: "Empleados(Nombre, Salario)",
-        requiredKeys: ["SELECT", "NOMBRE", "FROM", "EMPLEADOS", "WHERE", "SALARIO", ">", "(SELECT", "AVG(", "SALARIO", "FROM", "EMPLEADOS"],
-        hint: "SELECT Nombre FROM Empleados WHERE Salario > (SELECT AVG(Salario) FROM Empleados)"
-    },
+    // ---------------------------------------------
+    // 15 RETOS: VALORES CALCULADOS (Agregaciones)
+    // ---------------------------------------------
+    valores: [
+        { escenario: "Conteo Universal: Obtén el simple conteo total (COUNT) de todos los registros (*) en la tabla 'Clientes'.", schema: "Clientes(ID)", requiredKeys: ["SELECT", "COUNT(*)", "FROM", "CLIENTES"], hint: "SELECT COUNT(*) FROM Clientes" },
+        { escenario: "Conteo de Columna Específica: Cuenta cuántos valores no nulos hay en la columna 'Email' de 'Clientes'.", schema: "Clientes(Email)", requiredKeys: ["SELECT", "COUNT(", "EMAIL", "FROM", "CLIENTES"], hint: "SELECT COUNT(Email) FROM Clientes" },
+        { escenario: "Suma Global: Suma el 'Monto' total de la tabla 'Ventas'.", schema: "Ventas(Monto)", requiredKeys: ["SELECT", "SUM(", "MONTO", "FROM", "VENTAS"], hint: "SELECT SUM(Monto) FROM Ventas" },
+        { escenario: "Promedio: Calcula el promedio 'AVG' de la columna 'Salario' en 'Empleados'.", schema: "Empleados(Salario)", requiredKeys: ["SELECT", "AVG(", "SALARIO", "FROM", "EMPLEADOS"], hint: "SELECT AVG(Salario) FROM Empleados" },
+        { escenario: "Valor Máximo: Extrae el precio máximo 'MAX' en 'Productos'.", schema: "Productos(Precio)", requiredKeys: ["SELECT", "MAX(", "PRECIO", "FROM", "PRODUCTOS"], hint: "SELECT MAX(Precio) FROM Productos" },
+        { escenario: "Valor Mínimo: Extrae el inventario 'Stock' mínimo 'MIN' en 'Productos'.", schema: "Productos(Stock)", requiredKeys: ["SELECT", "MIN(", "STOCK", "FROM", "PRODUCTOS"], hint: "SELECT MIN(Stock) FROM Productos" },
+        { escenario: "Agrupación 1 Nivel: Agrupa por 'Categoria' y cuenta (*) los 'Productos'.", schema: "Productos(Categoria)", requiredKeys: ["SELECT", "CATEGORIA", "COUNT(", "FROM", "PRODUCTOS", "GROUP", "BY", "CATEGORIA"], hint: "SELECT Categoria, COUNT(*) FROM Productos GROUP BY Categoria" },
+        { escenario: "Agrupación 2 Niveles: Agrupa por 'Pais' y 'Ciudad', mostrando el COUNT(*) global en 'Clientes'.", schema: "Clientes(Pais, Ciudad)", requiredKeys: ["SELECT", "PAIS", "CIUDAD", "COUNT(", "FROM", "CLIENTES", "GROUP", "BY", "PAIS", "CIUDAD"], hint: "SELECT Pais, Ciudad, COUNT(*) FROM Clientes GROUP BY Pais, Ciudad" },
+        { escenario: "Agrupación Matemática: Extrae 'Depto' y su respectivo SUM() de 'Salario' en 'Empleados'.", schema: "Empleados(Depto, Salario)", requiredKeys: ["SELECT", "DEPTO", "SUM(", "SALARIO", "FROM", "EMPLEADOS", "GROUP", "BY", "DEPTO"], hint: "SELECT Depto, SUM(Salario) FROM Empleados GROUP BY Depto" },
+        { escenario: "Agrupación de Extremos: Extrae 'Categoria' y su respectivo MAX() de 'Precio' en 'Productos'.", schema: "Productos(Categoria, Precio)", requiredKeys: ["SELECT", "CATEGORIA", "MAX(", "PRECIO", "FROM", "PRODUCTOS", "GROUP", "BY", "CATEGORIA"], hint: "SELECT Categoria, MAX(Precio) FROM Productos GROUP BY Categoria" },
+        { escenario: "Filtro Post-Agrupación (HAVING COUNT): Agrupa Empleados por 'Depto'. Exige que el COUNT sean > 5.", schema: "Empleados(Depto)", requiredKeys: ["GROUP", "BY", "DEPTO", "HAVING", "COUNT(", ">", "5"], hint: "SELECT Depto, COUNT(*) FROM Empleados GROUP BY Depto HAVING COUNT(*) > 5" },
+        { escenario: "Filtro Post-Agrupación (HAVING SUM): Muestra 'ClienteID' de Ventas donde el SUM('Monto') rebase > 1000.", schema: "Ventas(ClienteID, Monto)", requiredKeys: ["GROUP", "BY", "CLIENTEID", "HAVING", "SUM(", ">", "1000"], hint: "SELECT ClienteID, SUM(Monto) FROM Ventas GROUP BY ClienteID HAVING SUM(Monto) > 1000" },
+        { escenario: "Filtro Post-Agrupación (HAVING AVG): Busca al 'Proveedor' cuyo AVG('Precio') en Productos sea menor (< 50).", schema: "Productos(Proveedor, Precio)", requiredKeys: ["GROUP", "BY", "PROVEEDOR", "HAVING", "AVG(", "<", "50"], hint: "... GROUP BY Proveedor HAVING AVG(Precio) < 50" },
+        { escenario: "Combinación WHERE + GROUP BY: Aplica filtro PREVIO Activo=1 (WHERE) a 'Empleados' y luego agrupa por 'Depto' para un COUNT(*).", schema: "Empleados(Depto, Activo)", requiredKeys: ["WHERE", "ACTIVO", "=", "1", "GROUP", "BY", "DEPTO"], hint: "WHERE Activo = 1 GROUP BY Depto" },
+        { escenario: "Conteo de Únicos (DISTINCT): Cuenta cuántos países DISTINTOS existen dentro del campo 'Pais' en 'Clientes'.", schema: "Clientes(Pais)", requiredKeys: ["SELECT", "COUNT(", "DISTINCT", "PAIS", "FROM", "CLIENTES"], hint: "SELECT COUNT(DISTINCT Pais) FROM Clientes" }
+    ],
 
-    // --- VALORES CALCULADOS (Agregaciones) ---
-    {
-        escenario: "12. Agrupa los productos por tu columna 'Categoria' y calcula la cantidad (COUNT) de productos por cada una de ellas.",
-        schema: "Productos(Categoria)",
-        requiredKeys: ["SELECT", "CATEGORIA", "COUNT(", "FROM", "PRODUCTOS", "GROUP", "BY", "CATEGORIA"],
-        hint: "SELECT Categoria, COUNT(*) FROM Productos GROUP BY Categoria"
-    },
-    {
-        escenario: "13. Obtén de Ventas el 'Pais' y la sumatoria (SUM) del 'Monto', agrupando obligatoriamente por 'Pais'.",
-        schema: "Ventas(Pais, Monto)",
-        requiredKeys: ["SELECT", "PAIS", "SUM(", "MONTO", "FROM", "VENTAS", "GROUP", "BY", "PAIS"],
-        hint: "SELECT Pais, SUM(Monto) FROM Ventas GROUP BY Pais"
-    },
-    {
-        escenario: "14. Obtén al mismo tiempo el promedio (AVG), el valor máximo (MAX) y mínimo (MIN) de la columna 'Edad' en la tabla 'Usuarios'.",
-        schema: "Usuarios(Edad)",
-        requiredKeys: ["SELECT", "AVG(", "MAX(", "MIN(", "EDAD", "FROM", "USUARIOS"],
-        hint: "SELECT AVG(Edad), MAX(Edad), MIN(Edad) FROM Usuarios"
-    },
-    {
-        escenario: "15. Exige que un reporte retorne el 'Depto' y su recuento de registros (COUNT), pero usando HAVING excluye a grupos con menos o igual de 10 empleados.",
-        schema: "Empleados(Depto)",
-        requiredKeys: ["SELECT", "DEPTO", "COUNT(", "FROM", "EMPLEADOS", "GROUP", "BY", "DEPTO", "HAVING", "COUNT(", ">", "10"],
-        hint: "SELECT Depto, COUNT(*) FROM Empleados GROUP BY Depto HAVING COUNT(*) > 10"
-    },
-    {
-        escenario: "16. Combina SUM y HAVING: Muestra 'ClienteID' y SUM('Monto') de la tabla 'Ventas'. Solo muéstralos si su suma es estrictamente mayor a 5000.",
-        schema: "Ventas(ClienteID, Monto)",
-        requiredKeys: ["SELECT", "CLIENTEID", "SUM(", "MONTO", "FROM", "VENTAS", "GROUP", "BY", "CLIENTEID", "HAVING", "SUM(", ">", "5000"],
-        hint: "SELECT ClienteID, SUM(Monto) FROM Ventas GROUP BY ClienteID HAVING SUM(Monto) > 5000"
-    },
-    {
-        escenario: "17. Filtra datos atípicos: Mide el precio mínimo (MIN) de tabla 'Productos', pero considerando únicamente aquellos donde 'Stock' sea mayor a 0 usando WHERE.",
-        schema: "Productos(Precio, Stock)",
-        requiredKeys: ["SELECT", "MIN(", "PRECIO", "FROM", "PRODUCTOS", "WHERE", "STOCK", ">", "0"],
-        hint: "SELECT MIN(Precio) FROM Productos WHERE Stock > 0"
-    },
-    {
-        escenario: "18. Obtén el conteo total de valores ÚNICOS/Diferentes de la columna 'Pais' ingresada en la tabla 'Clientes' (Usa DISTINCT dentro del COUNT).",
-        schema: "Clientes(Pais)",
-        requiredKeys: ["SELECT", "COUNT(", "DISTINCT", "PAIS", "FROM", "CLIENTES"],
-        hint: "SELECT COUNT(DISTINCT Pais) FROM Clientes"
-    },
-    {
-        escenario: "19. Localiza y reporta el Salario más alto (MAX) de la tabla 'Empleados' categorizado por cada 'Puesto'. Usa GROUP BY.",
-        schema: "Empleados(Puesto, Salario)",
-        requiredKeys: ["SELECT", "PUESTO", "MAX(", "SALARIO", "FROM", "EMPLEADOS", "GROUP", "BY", "PUESTO"],
-        hint: "SELECT Puesto, MAX(Salario) FROM Empleados GROUP BY Puesto"
-    },
-    {
-        escenario: "20. Promedios Controlados: Muestra el 'Proveedor' y el AVG('Precio') de 'Productos', usando HAVING restringe salida a promedios estrictamente menores a 100.",
-        schema: "Productos(Proveedor, Precio)",
-        requiredKeys: ["SELECT", "PROVEEDOR", "AVG(", "PRECIO", "FROM", "PRODUCTOS", "GROUP", "BY", "PROVEEDOR", "HAVING", "AVG(", "<", "100"],
-        hint: "SELECT Proveedor, AVG(Precio) FROM Productos GROUP BY Proveedor HAVING AVG(Precio) < 100"
-    },
-    {
-        escenario: "21. Combina un WHERE previo a la agrupación: Suma 'Ventas' agrupadas por 'Fecha' para la tabla 'Reportes', pero filtra con WHERE solo Estado = 'Pagado'.",
-        schema: "Reportes(Fecha, Ventas, Estado)",
-        requiredKeys: ["SELECT", "FECHA", "SUM(", "VENTAS", "FROM", "REPORTES", "WHERE", "ESTADO", "=", "PAGADO", "GROUP", "BY", "FECHA"],
-        hint: "SELECT Fecha, SUM(Ventas) FROM Reportes WHERE Estado = 'Pagado' GROUP BY Fecha"
-    },
+    // ---------------------------------------------
+    // 15 RETOS: ÍNDICES
+    // ---------------------------------------------
+    indices: [
+        { escenario: "Crea un índice estándar CREATE INDEX llamado 'idx_nom' sobre la tabla 'Clientes' campo 'Nombre'.", schema: "Sintaxis DDL básica", requiredKeys: ["CREATE", "INDEX", "IDX_NOM", "ON", "CLIENTES", "(NOMBRE)"], hint: "CREATE INDEX idx_nom ON Clientes(Nombre)" },
+        { escenario: "Crea un índice único CREATE UNIQUE INDEX llamado 'idx_email' sobre la tabla 'Usuarios' campo 'Email'.", schema: "Sintaxis DDL", requiredKeys: ["CREATE", "UNIQUE", "INDEX", "IDX_EMAIL", "ON", "USUARIOS", "(EMAIL)"], hint: "CREATE UNIQUE INDEX idx_email ON Usuarios(Email)" },
+        { escenario: "Crea el índice Físico CREATE CLUSTERED INDEX 'idx_pk' apuntando a campo 'ID' de 'Tabla'.", schema: "Sintaxis DDL", requiredKeys: ["CREATE", "CLUSTERED", "INDEX", "IDX_PK", "ON", "TABLA", "(ID)"], hint: "CREATE CLUSTERED INDEX idx_pk ON Tabla(ID)" },
+        { escenario: "Asegura explicitamente CREATE NONCLUSTERED INDEX 'idx_nc' campo 'Fecha' tabla 'Ventas'.", schema: "Sintaxis DDL", requiredKeys: ["CREATE", "NONCLUSTERED", "INDEX", "IDX_NC", "ON", "VENTAS", "(FECHA)"], hint: "CREATE NONCLUSTERED INDEX idx_nc ON Ventas(Fecha)" },
+        { escenario: "Eliminación básica de índice: Realiza un DROP INDEX sobre 'idx_nom' perteneciente a 'Clientes' (Sintaxis T-SQL / MySQL varía, asume 'ON Clientes').", schema: "Sintaxis DDL", requiredKeys: ["DROP", "INDEX", "IDX_NOM", "ON", "CLIENTES"], hint: "DROP INDEX idx_nom ON Clientes" },
+        { escenario: "Eliminación sobre Usuarios: Desaparece el 'idx_email' con DROP INDEX ... ON Usuarios.", schema: "Sintaxis DDL", requiredKeys: ["DROP", "INDEX", "IDX_EMAIL", "ON", "USUARIOS"], hint: "DROP INDEX idx_email ON Usuarios" },
+        { escenario: "Índice de Múltiples Columnas: CREATE INDEX 'idx_nom_ape' sobre 'Clientes' campos (Nombre, Apellido).", schema: "Sintaxis DDL Multi-column", requiredKeys: ["CREATE", "INDEX", "IDX_NOM_APE", "ON", "CLIENTES", "(NOMBRE", "APELLIDO)"], hint: "CREATE INDEX idx_nom_ape ON Clientes(Nombre, Apellido)" },
+        { escenario: "Índice Descendente: Diseña CREATE INDEX 'idx_fecha' en 'Ventas' apoyado en (Fecha DESC).", schema: "Sintaxis DDL ASC/DESC", requiredKeys: ["CREATE", "INDEX", "IDX_FECHA", "ON", "VENTAS", "(FECHA", "DESC)"], hint: "CREATE INDEX idx_fecha ON Ventas(Fecha DESC)" },
+        { escenario: "Híbrido Clustered+Unique: T-SQL permite CREATE UNIQUE CLUSTERED INDEX. Nómbralo 'idx_id' tabla 'Tabla' campo (ID).", schema: "Sintaxis DDL Av.", requiredKeys: ["CREATE", "UNIQUE", "CLUSTERED", "INDEX", "IDX_ID", "ON", "TABLA", "(ID)"], hint: "CREATE UNIQUE CLUSTERED INDEX idx_id ON Tabla(ID)" },
+        { escenario: "Eliminación agrupada: Borra mediante DROP INDEX el 'idx_pk' de 'Tabla'.", schema: "Sintaxis DDL", requiredKeys: ["DROP", "INDEX", "IDX_PK", "ON", "TABLA"], hint: "DROP INDEX idx_pk ON Tabla" },
+        { escenario: "Híbrido Multi-column Non-Clustered: CREATE NONCLUSTERED INDEX 'idx_nc2' en 'Empleados' por (Depto, Salario).", schema: "Sintaxis DDL Av.", requiredKeys: ["CREATE", "NONCLUSTERED", "INDEX", "IDX_NC2", "ON", "EMPLEADOS", "(DEPTO", "SALARIO)"], hint: "CREATE NONCLUSTERED INDEX idx_nc2 ON Empleados(Depto, Salario)" },
+        { escenario: "Híbrido Múltiple: Ejecuta CREATE UNIQUE NONCLUSTERED INDEX 'idx_unc' 'Correos' campo (Email).", schema: "Sintaxis DDL Av.", requiredKeys: ["CREATE", "UNIQUE", "NONCLUSTERED", "INDEX", "IDX_UNC", "ON", "CORREOS", "(EMAIL)"], hint: "CREATE UNIQUE NONCLUSTERED INDEX idx_unc ON Correos(Email)" },
+        { escenario: "Max Index: Genera el poderoso CREATE INDEX 'idx_full' para 'Ubicacion' (Pais, Estado, Ciudad).", schema: "Sintaxis DDL Triple col", requiredKeys: ["CREATE", "INDEX", "IDX_FULL", "ON", "UBICACION", "(PAIS", "ESTADO", "CIUDAD)"], hint: "CREATE INDEX idx_full ON Ubicacion(Pais, Estado, Ciudad)" },
+        { escenario: "Diferente DROP Sintaxis: MySQL y PG a veces usan: DROP INDEX nombre_indice. Genera DROP INDEX idx_viejo", schema: "Sintaxis DDL Direct", requiredKeys: ["DROP", "INDEX", "IDX_VIEJO"], hint: "DROP INDEX idx_viejo;" },
+        { escenario: "Orden de Log: Mide latencias agregando CREATE CLUSTERED INDEX 'idx_c_date' en logs 'Logs(CreatedAt)'.", schema: "Sintaxis DDL Date Time", requiredKeys: ["CREATE", "CLUSTERED", "INDEX", "IDX_C_DATE", "ON", "LOGS", "(CREATEDAT)"], hint: "CREATE CLUSTERED INDEX idx_c_date ON Logs(CreatedAt)" }
+    ],
 
-    // --- ÍNDICES ---
-    {
-        escenario: "22. Usa el comando CREATE CLUSTERED INDEX para crear el índice agrupado 'idx_pk' basado en el campo 'ID' de una 'Tabla'.",
-        schema: "Sintaxis DDL",
-        requiredKeys: ["CREATE", "CLUSTERED", "INDEX", "IDX_PK", "ON", "TABLA", "(ID)"],
-        hint: "CREATE CLUSTERED INDEX idx_pk ON Tabla(ID);"
-    },
-    {
-        escenario: "23. Asegura la integridad del email en la tabla 'Usuarios' creando un CREATE UNIQUE INDEX llamado 'idx_email' soportando búsquedas ultra-rápidas e irrepetibles.",
-        schema: "Sintaxis DDL",
-        requiredKeys: ["CREATE", "UNIQUE", "INDEX", "IDX_EMAIL", "ON", "USUARIOS", "(EMAIL)"],
-        hint: "CREATE UNIQUE INDEX idx_email ON Usuarios(Email);"
-    },
-    {
-        escenario: "24. El índice 'idx_email' en la tabla 'Usuarios' dejó de responder correctamente. Destrúyelo por completo usando un comando DROP.",
-        schema: "Sintaxis DDL",
-        requiredKeys: ["DROP", "INDEX", "IDX_EMAIL", "ON", "USUARIOS"],
-        hint: "DROP INDEX idx_email ON Usuarios;"
-    },
-    {
-        escenario: "25. Crea específicamente un CREATE NONCLUSTERED INDEX en la columna 'Nombre' de la tabla 'Clientes' nombrándolo 'idx_nombre'.",
-        schema: "Sintaxis DDL",
-        requiredKeys: ["CREATE", "NONCLUSTERED", "INDEX", "IDX_NOMBRE", "ON", "CLIENTES", "(NOMBRE)"],
-        hint: "CREATE NONCLUSTERED INDEX idx_nombre ON Clientes(Nombre);"
-    },
+    // ---------------------------------------------
+    // 15 RETOS: FUNCIONES UDF
+    // ---------------------------------------------
+    funciones: [
+        { escenario: "Creación (Dummy): Escribe CREATE FUNCTION GetDateCustom() RETURNS DATETIME AS BEGIN RETURN GETDATE() END", schema: "Sintaxis UDF Básica", requiredKeys: ["CREATE", "FUNCTION", "GETDATECUSTOM()", "RETURNS", "DATETIME", "AS", "BEGIN", "RETURN", "GETDATE()", "END"], hint: "Igual que en las instrucciones." },
+        { escenario: "Parámetros UDF: Agrega 1 parámetro: CREATE FUNCTION Calc(@Num INT) RETURNS INT AS BEGIN RETURN @Num*2 END", schema: "Sintaxis UDF Parametros", requiredKeys: ["CREATE", "FUNCTION", "CALC(@NUM", "INT)", "RETURNS", "INT", "AS", "BEGIN", "RETURN", "@NUM*2", "END"], hint: "Ojo con los espacios." },
+        { escenario: "Invocación T-SQL: Haz un SELECT sobre esquema dbo en la función `Calc(5)` retornando el escalar.", schema: "Llamada T-SQL pura", requiredKeys: ["SELECT", "DBO.CALC(5)"], hint: "SELECT dbo.Calc(5)" },
+        { escenario: "Filtros en el WHERE: Haz SELECT ID FROM T filtrando donde `dbo.Calc(V)` sea mayor a 10.", schema: "Funciones en el WHERE", requiredKeys: ["SELECT", "ID", "FROM", "T", "WHERE", "DBO.CALC(V)", ">", "10"], hint: "SELECT ID FROM T WHERE dbo.Calc(V) > 10" },
+        { escenario: "Clasificación con UDF: Imprime SELECT ID FROM T, agregando ORDER BY invocando a `dbo.Calc(V)`.", schema: "Funciones en Subrutinas", requiredKeys: ["SELECT", "ID", "FROM", "T", "ORDER", "BY", "DBO.CALC(V)"], hint: "SELECT ID FROM T ORDER BY dbo.Calc(V)" },
+        { escenario: "Multiparámteros Escalares: Ejecuta un SELECT de la función de Sumar `dbo.Suma(5, 10)`", schema: "Sintaxis Ejecución", requiredKeys: ["SELECT", "DBO.SUMA(5,", "10)"], hint: "SELECT dbo.Suma(5, 10)" },
+        { escenario: "Invocación de Tablas (TVF): SELECT * de la función de tabla poblada `dbo.GetVentas(20)`", schema: "Sintaxis de tabla TVF", requiredKeys: ["SELECT", "*", "FROM", "DBO.GETVENTAS(20)"], hint: "SELECT * FROM dbo.GetVentas(20)" },
+        { escenario: "TVF con Filtros Propios: Haz tu SELECT * FROM `dbo.GetVentas(20)` encadenándole WHERE Monto > 100", schema: "Filtrando Tablas Virtuales", requiredKeys: ["SELECT", "*", "FROM", "DBO.GETVENTAS(20)", "WHERE", "MONTO", ">", "100"], hint: "SELECT * FROM dbo.GetVentas(20) WHERE Monto > 100" },
+        { escenario: "Join Fusión Dinámica: Haz CROSS APPLY (o Join) con una TVF. Requiere: `SELECT * FROM Clientes c JOIN dbo.GetVentas(c.ID) v ON 1=1`", schema: "Unión de Variables Tabla TVF", requiredKeys: ["SELECT", "*", "FROM", "CLIENTES", "C", "JOIN", "DBO.GETVENTAS(C.ID)", "V"], hint: "Usa el JOIN inyectando c.ID a la función." },
+        { escenario: "TVF Column Select: Despierta el select eligiendo `Monto, Fecha` de tabulación desde `dbo.GetVentas(5)`", schema: "Extracción", requiredKeys: ["SELECT", "MONTO", "FECHA", "FROM", "DBO.GETVENTAS(5)"], hint: "SELECT Monto, Fecha FROM dbo.GetVentas(5)" },
+        { escenario: "Creación TVF: Construye: CREATE FUNCTION GetT() RETURNS TABLE AS RETURN (SELECT * FROM T)", schema: "Bloque Función Retorno Tabla T-SQL", requiredKeys: ["CREATE", "FUNCTION", "GETT()", "RETURNS", "TABLE", "AS", "RETURN", "(SELECT", "*", "FROM", "T)"], hint: "CREATE FUNCTION GetT() RETURNS TABLE AS RETURN (SELECT * FROM T)" },
+        { escenario: "Sintaxis sin DBO: Algunas bases de datos (PG) prescinden del prefijo DBO, escribe un `SELECT FuncionLimpieza(String)` explícito.", schema: "No SQLServer", requiredKeys: ["SELECT", "FUNCIONLIMPIEZA(STRING)"], hint: "SELECT FuncionLimpieza(String);" },
+        { escenario: "Llamada de Biblioteca String incorporada o emulada: `SELECT dbo.Concat('A', 'B')`", schema: "Uso Escalar Práctico", requiredKeys: ["SELECT", "DBO.CONCAT('A',", "'B')"], hint: "SELECT dbo.Concat('A', 'B')" },
+        { escenario: "Llamada de Biblioteca Time: Formatea invocando `SELECT dbo.FormatDate(GETDATE())`", schema: "Parámetros anidados", requiredKeys: ["SELECT", "DBO.FORMATDATE(GETDATE())"], hint: "SELECT dbo.FormatDate(GETDATE())" },
+        { escenario: "Modificaciones al vuelo (ALTER): Escribe el comando `ALTER FUNCTION GetDateCustom() RETURNS INT` en dummy para resetear lógica.", schema: "Mantenimiento UDF DDL", requiredKeys: ["ALTER", "FUNCTION", "GETDATECUSTOM()", "RETURNS", "INT"], hint: "ALTER FUNCTION GetDateCustom() RETURNS INT" }
+    ],
 
-    // --- FUNCIONES DEFINIDAS POR EL USUARIO (UDF) ---
-    {
-        escenario: "26. Invoca una Table-Valued Function (TVF) llamada 'ObtenerVentas' utilizando el parámetro '2023', debiendo leer todos sus campos usando SELECT * FROM dbo.ObtenerVentas(2023)",
-        schema: "Sintaxis de Select en TVF",
-        requiredKeys: ["SELECT", "*", "FROM", "DBO.OBTENERVENTAS", "(2023)"],
-        hint: "SELECT * FROM dbo.ObtenerVentas(2023);"
-    },
-    {
-        escenario: "27. Escribe el esqueleto T-SQL básico de una función 'GetIVA()'. Debes incluir CREATE FUNCTION dbo.GetIVA() RETURNS DECIMAL AS BEGIN RETURN 0.16 END",
-        schema: "Dummy UDF Creation",
-        requiredKeys: ["CREATE", "FUNCTION", "DBO.GETIVA()", "RETURNS", "DECIMAL", "AS", "BEGIN", "RETURN", "0.16", "END"],
-        hint: "CREATE FUNCTION dbo.GetIVA() RETURNS DECIMAL AS BEGIN RETURN 0.16 END"
-    },
-    {
-        escenario: "28. Realiza una invocación aislada tradicional de una función escalar utilizando instruccion `SELECT dbo.GetIVA() AS Impuesto`.",
-        schema: "Sintaxis de ejecución de función",
-        requiredKeys: ["SELECT", "DBO.GETIVA()", "AS", "IMPUESTO"],
-        hint: "SELECT dbo.GetIVA() AS Impuesto"
-    },
-    {
-        escenario: "29. Filtrado encapsulado: Solicita el 'Nombre' de la matriz 'Productos' asegurándote con un WHERE que `dbo.CalcularDescuento(Precio)` retorne un valor superior a 50.",
-        schema: "Filtros en funciones UDF",
-        requiredKeys: ["SELECT", "NOMBRE", "FROM", "PRODUCTOS", "WHERE", "DBO.CALCULARDESCUENTO(", "PRECIO", ">", "50"],
-        hint: "SELECT Nombre FROM Productos WHERE dbo.CalcularDescuento(Precio) > 50"
-    },
-    {
-        escenario: "30. Limpieza en vuelo: Retorna las colunas 'Id' y la llamada a función de manipulación de texto 'dbo.LimpiarTexto(Nombre)' en un solo SELECT para tabla 'Usuarios'.",
-        schema: "Usuarios(Id, Nombre)",
-        requiredKeys: ["SELECT", "ID", ",DBO.LIMPIARTEXTO(", "NOMBRE", "FROM", "USUARIOS"],
-        hint: "SELECT Id, dbo.LimpiarTexto(Nombre) FROM Usuarios"
-    },
-
-    // --- PROCEDIMIENTOS ALMACENADOS (SP) ---
-    {
-        escenario: "31. Ejecuta el procedimiento almacenado simple llamado 'sp_ActualizarPrecios' de base de datos usando EXEC.",
-        schema: "SP: sp_ActualizarPrecios",
-        requiredKeys: ["EXEC", "SP_ACTUALIZARPRECIOS"],
-        hint: "EXEC sp_ActualizarPrecios;"
-    },
-    {
-        escenario: "32. Corre el SP 'sp_CrearUsuario' con múltiples marcadores por nombre, enviándole obligatoriamente: @Nombre='Juan', @Edad=30.",
-        schema: "SP: sp_CrearUsuario con Parametros Directos",
-        requiredKeys: ["EXEC", "SP_CREARUSUARIO", "@NOMBRE", "=", "JUAN", "@EDAD", "=", "30"],
-        hint: "EXEC sp_CrearUsuario @Nombre='Juan', @Edad=30;"
-    },
-    {
-        escenario: "33. Formula la DDL central creando un PROC: 'CREATE PROCEDURE sp_Test AS BEGIN SELECT 1 END', construyéndose velozmente en memoria.",
-        schema: "Sintaxis DDL básica de creación",
-        requiredKeys: ["CREATE", "PROCEDURE", "SP_TEST", "AS", "BEGIN", "SELECT", "1", "END"],
-        hint: "CREATE PROCEDURE sp_Test AS BEGIN SELECT 1 END"
-    },
-    {
-        escenario: "34. Un script de desarrollo necesita borrar una rutina que ha sido empaquetada. Elimina el SP mandando ejecutar 'DROP PROCEDURE sp_EliminarViejos'.",
-        schema: "Sintaxis DDL",
-        requiredKeys: ["DROP", "PROCEDURE", "SP_ELIMINARVIEJOS"],
-        hint: "DROP PROCEDURE sp_EliminarViejos;"
-    },
-    {
-        escenario: "35. Escribe un bloque para ejecutar un PROC reasignando la ruta interna del sistema operativo: EXEC master..xp_cmdshell 'dir'. (Peligroso pero educativo en pentesting de DB!).",
-        schema: "SP Master extendido",
-        requiredKeys: ["EXEC", "MASTER..XP_CMDSHELL", "DIR"],
-        hint: "EXEC master..xp_cmdshell 'dir';"
-    }
-];
+    // ---------------------------------------------
+    // 15 RETOS: PROCEDIMIENTOS ALMACENADOS (SP)
+    // ---------------------------------------------
+    procedimientos: [
+        { escenario: "Arranque Simple: Exige con EXEC() un SP. Código esperado: `EXEC sp_Start`", schema: "Operativo", requiredKeys: ["EXEC", "SP_START"], hint: "EXEC sp_Start" },
+        { escenario: "Arranque Parametrizado: Usa el comando para SP y manda su id: `EXEC sp_Del @Id = 5`", schema: "Operativo con 1 Arg", requiredKeys: ["EXEC", "SP_DEL", "@ID", "=", "5"], hint: "EXEC sp_Del @Id = 5" },
+        { escenario: "Arranque Multi-Parámetro: Usa variables marcadas: `EXEC sp_Add @N = 'A', @E = 10`", schema: "Operativo List Arg", requiredKeys: ["EXEC", "SP_ADD", "@N", "=", "'A'", "@E", "=", "10"], hint: "EXEC sp_Add @N = 'A', @E = 10" },
+        { escenario: "Creación Dinámica 1 Arg: Escribe la sintaxis base `CREATE PROCEDURE sp_D @Id INT AS BEGIN DELETE FROM T WHERE ID = @Id END`", schema: "Compilable Object", requiredKeys: ["CREATE", "PROCEDURE", "SP_D", "@ID", "INT", "AS", "BEGIN", "DELETE", "FROM", "T", "WHERE", "ID", "=", "@ID"], hint: "Mira bien los espacios y tipos." },
+        { escenario: "Creación 2 Arg: `CREATE PROCEDURE sp_A @A INT, @B INT AS BEGIN SELECT @A+@B END`", schema: "Compilable Object", requiredKeys: ["CREATE", "PROCEDURE", "SP_A", "@A", "INT", "@B", "INT", "AS", "BEGIN", "SELECT", "@A+@B", "END"], hint: "Muy parecido al anterior pero retorna sum." },
+        { escenario: "Modificación a Código SP Existente (ALTER): Corre el script: `ALTER PROCEDURE sp_Start AS BEGIN SELECT 1 END`", schema: "Mantenimiento DDL", requiredKeys: ["ALTER", "PROCEDURE", "SP_START", "AS", "BEGIN", "SELECT", "1", "END"], hint: "ALTER PROCEDURE sp_Start AS BEGIN SELECT 1 END" },
+        { escenario: "Erradicación SP: Aplica la navaja con un `DROP PROCEDURE sp_Start`", schema: "Destrucción de SP", requiredKeys: ["DROP", "PROCEDURE", "SP_START"], hint: "DROP PROCEDURE sp_Start" },
+        { escenario: "Reasignación Dinámica desde la llamada del SP por Variables Output: `EXEC @V = sp_Test`", schema: "Call Routing Return Var", requiredKeys: ["EXEC", "@V", "=", "SP_TEST"], hint: "EXEC @V = sp_Test" },
+        { escenario: "Try/Catch Ejecución T-SQL Bloques de transacciones: Declara textualmente `BEGIN TRY EXEC sp_Err END TRY`", schema: "Transaccional y Errores", requiredKeys: ["BEGIN", "TRY", "EXEC", "SP_ERR", "END", "TRY"], hint: "BEGIN TRY EXEC sp_Err END TRY" },
+        { escenario: "Transacciones Garantizadas: Encapsula la llamada del SP: `BEGIN TRAN EXEC sp_Test COMMIT`", schema: "Transaccional Locking", requiredKeys: ["BEGIN", "TRAN", "EXEC", "SP_TEST", "COMMIT"], hint: "BEGIN TRAN EXEC sp_Test COMMIT" },
+        { escenario: "Inyecciones y SQL Dinámico en modo String: Manda a correr un text-query interno con `EXEC('SELECT * FROM T')`", schema: "SQL Dinámico Evaluado", requiredKeys: ["EXEC('SELECT", "*", "FROM", "T')"], hint: "EXEC('SELECT * FROM T')" },
+        { escenario: "Ejecución extendida (Sintaxis Larga Alternativa al EXEC corto): Escribe `EXECUTE sp_Run`", schema: "Formato largo de exec", requiredKeys: ["EXECUTE", "SP_RUN"], hint: "EXECUTE sp_Run" },
+        { escenario: "Short-Sintax para Crear Proc: Córrete el modo corto en T-SQL `CREATE PROC sp_Run AS SELECT 1`", schema: "Short-hand DDL", requiredKeys: ["CREATE", "PROC", "SP_RUN", "AS", "SELECT", "1"], hint: "CREATE PROC sp_Run AS SELECT 1" },
+        { escenario: "Short-sintax Drop Proc: En su contraparte: `DROP PROC sp_Run`", schema: "Destruccion", requiredKeys: ["DROP", "PROC", "SP_RUN"], hint: "DROP PROC sp_Run" },
+        { escenario: "Short-sintax Alter: `ALTER PROC sp_Run AS SELECT 2`", schema: "Modificacion", requiredKeys: ["ALTER", "PROC", "SP_RUN", "AS", "SELECT", "2"], hint: "ALTER PROC sp_Run AS SELECT 2" }
+    ]
+};
 
 const TERM_STATE = {
+    currentModuloKey: 'subconsultas',
     current: 0,
     score: 0
 };
@@ -240,9 +124,16 @@ const btnRun = document.getElementById('btn-run-sql');
 const btnHint = document.getElementById('btn-hint-sql');
 const btnNext = document.getElementById('btn-next-sql');
 
+const selectorModulo = document.getElementById('term-category');
+
 function initTerminal() {
     if(!termTotal) return;
-    termTotal.innerText = retosTerminal.length;
+    
+    // Bind Selector Logic
+    selectorModulo.addEventListener('change', function(e) {
+        TERM_STATE.currentModuloKey = e.target.value;
+        iniciarModulo();
+    });
     
     btnRun.addEventListener('click', evaluarSQL);
     btnHint.addEventListener('click', mostrarPista);
@@ -259,11 +150,31 @@ function initTerminal() {
         }
     });
 
+    // Arrancar primer módulo por defecto
+    iniciarModulo();
+}
+
+function iniciarModulo() {
+    TERM_STATE.current = 0;
+    TERM_STATE.score = 0;
+    
+    const maxLocal = modulos[TERM_STATE.currentModuloKey].length;
+    termTotal.innerText = maxLocal;
+    
+    termEditor.disabled = false;
+    btnRun.style.display = "inline-block";
+    btnHint.style.display = "inline-block";
+    btnNext.style.display = "none";
+    
+    logConsole(`Cargando módulo: ${TERM_STATE.currentModuloKey.toUpperCase()} listo con ${maxLocal} retos.`, "info");
+    
     cargarReto(0);
 }
 
 function cargarReto(index) {
-    const r = retosTerminal[index];
+    const arr = modulos[TERM_STATE.currentModuloKey];
+    const r = arr[index];
+    
     termCurrent.innerText = index + 1;
     termEscenario.innerText = r.escenario;
     termSchema.innerText = r.schema;
@@ -275,19 +186,19 @@ function cargarReto(index) {
 }
 
 function evaluarSQL() {
-    const r = retosTerminal[TERM_STATE.current];
-    const userSQL = termEditor.value.toUpperCase().replace(/\s+/g, ' '); // normalize spaces and case
+    const arr = modulos[TERM_STATE.currentModuloKey];
+    const r = arr[TERM_STATE.currentModuloKey, TERM_STATE.current];
+    const userSQL = termEditor.value.toUpperCase().replace(/\s+/g, ' '); 
     
     if(!termEditor.value.trim()) {
         logConsole("Error: El editor está vacío. Escribe tu consulta.", "error");
         return;
     }
     
-    logConsole("Analizando ejecución SQL...", "info");
+    logConsole("Analizando ejecución SQL...", "warning");
     
     let missingKeys = [];
     r.requiredKeys.forEach(key => {
-        // basic checking
         const checkKey = key.toUpperCase().replace(/\s+/g, '');
         const target = userSQL.replace(/\s+/g, '');
         if(!target.includes(checkKey)) {
@@ -301,28 +212,30 @@ function evaluarSQL() {
             btnRun.disabled = true;
             btnNext.style.display = "inline-block";
         } else {
-            logConsole(`ERROR DE SINTAXIS/LÓGICA:\nTe faltan palabras clave o estructuras (Ej: ${missingKeys[0]}).\nIntenta de nuevo.`, "error");
+            logConsole(`ERROR DE SINTAXIS/LÓGICA:\nFaltan palabras clave o estructuras (Ej: ${missingKeys[0]}).\nPor favor intenta de nuevo.`, "error");
         }
     }, 600);
 }
 
 function mostrarPista() {
-    const r = retosTerminal[TERM_STATE.current];
+    const arr = modulos[TERM_STATE.currentModuloKey];
+    const r = arr[TERM_STATE.current];
     logConsole(`PISTA: ${r.hint}`, "warning");
 }
 
 function siguienteReto() {
+    const arr = modulos[TERM_STATE.currentModuloKey];
     TERM_STATE.current++;
-    if(TERM_STATE.current < retosTerminal.length) {
+    if(TERM_STATE.current < arr.length) {
         cargarReto(TERM_STATE.current);
     } else {
-        termEscenario.innerText = "¡FELICIDADES! Has completado TODOS los escenarios avanzados de escritura SQL.";
+        termEscenario.innerText = "¡FELICIDADES! Has completado al 100% este módulo especial.";
         termSchema.innerText = "Módulo Interactivo Finalizado";
         termEditor.disabled = true;
         btnRun.style.display = "none";
         btnHint.style.display = "none";
         btnNext.style.display = "none";
-        logConsole("Sistema completado al 100%. Eres oficialmente un experto de Bases de Datos Avanzado.", "success");
+        logConsole(`Módulo ${TERM_STATE.currentModuloKey.toUpperCase()} finalizado con éxito. Cambia tu módulo en el menú superior para seguir aprendiendo.`, "success");
     }
 }
 
@@ -330,6 +243,7 @@ function logConsole(msg, type) {
     let color = "#94a3b8"; // default
     if(type === "error") color = "#ef4444";
     if(type === "success") color = "#10b981";
+    if(type === "info") color = "#3b82f6";
     if(type === "warning") color = "#f59e0b";
     
     const time = new Date().toLocaleTimeString();
